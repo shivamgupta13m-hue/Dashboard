@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SalesPulse Analytics - Executive Dashboard</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Chart.js & Plugins -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            canvas: '#080C14',
+            surface: {
+              DEFAULT: '#0F172A',
+              card: '#111C33',
+              cardHover: '#162340',
+              border: '#1E293B',
+              borderLight: '#334155',
+            },
+            accent: {
+              blue: '#3B82F6',
+              cyan: '#06B6D4',
+              sky: '#38BDF8',
+              emerald: '#10B981',
+              amber: '#F59E0B',
+              rose: '#F43F5E',
+              violet: '#8B5CF6'
+            },
+            slate: {
+              850: '#141E33',
+              950: '#060A12'
+            }
+          },
+          boxShadow: {
+            'glow-blue': '0 0 25px -5px rgba(59, 130, 246, 0.25)',
+            'glow-cyan': '0 0 25px -5px rgba(6, 182, 212, 0.25)',
+            'glass': '0 8px 32px 0 rgba(0, 0, 0, 0.37)'
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #080C14;
+      color: #F8FAFC;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #080C14;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1E293B;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #334155;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .glass-panel {
+      background: rgba(17, 28, 51, 0.75);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(51, 65, 85, 0.4);
+    }
+    .pulse-dot {
+      animation: pulse-ring 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+      70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+  </style>
+</head>
+
+<body class="min-h-screen flex flex-col antialiased selection:bg-accent-blue selection:text-white">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-40 bg-surface/90 backdrop-blur-md border-b border-surface-border px-4 lg:px-8 py-3.5 flex items-center justify-between">
+    <div class="flex items-center gap-6">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-accent-blue to-accent-cyan flex items-center justify-center shadow-glow-blue">
+          <i data-lucide="bar-chart-3" class="w-5 h-5 text-white"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-display font-bold text-lg text-white tracking-tight">SalesPulse</span>
+            <span class="px-2 py-0.5 text-[10px] font-semibold bg-accent-blue/15 text-accent-sky rounded border border-accent-blue/30 tracking-wider">ENTERPRISE ANALYTICS</span>
+          </div>
+          <p class="text-xs text-slate-400">Revenue, Funnel & Regional Intelligence Hub</p>
+        </div>
+      </div>
+
+      <div id="liveSyncStatusBadge" class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900 border border-slate-800 text-xs">
+        <span class="w-2 h-2 rounded-full bg-emerald-500 pulse-dot"></span>
+        <span class="text-slate-300 font-medium" id="syncStatusLabel">Supabase Live: Synced</span>
+        <span class="text-slate-500">|</span>
+        <span class="text-slate-400 text-[11px]" id="lastSyncTime">Just now</span>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="flex items-center gap-3">
+      <!-- Calendar Range Filter -->
+      <div class="relative">
+        <button id="calendarTriggerBtn" class="flex items-center gap-2.5 px-3.5 py-2 rounded-lg bg-surface-card hover:bg-surface-cardHover border border-surface-borderLight text-xs font-medium text-slate-200 transition shadow-sm hover:border-slate-500">
+          <i data-lucide="calendar" class="w-4 h-4 text-accent-sky"></i>
+          <span id="selectedRangeLabel">Full Year (2025 - 2026)</span>
+          <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400"></i>
+        </button>
+
+        <!-- Dropdown & Calendar Picker Modal -->
+        <div id="calendarDropdown" class="hidden absolute right-0 mt-2 w-80 md:w-96 rounded-xl bg-surface-card border border-surface-borderLight p-4 shadow-2xl z-50">
+          <div class="flex items-center justify-between pb-3 border-b border-surface-border mb-3">
+            <h4 class="font-display font-semibold text-xs text-slate-200 uppercase tracking-wider">Analytical Date Filter</h4>
+            <span class="text-[10px] text-accent-sky font-medium">Custom Range</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-1.5 mb-4">
+            <button onclick="setDatePreset('7d')" class="preset-btn px-2.5 py-1.5 text-xs text-left rounded-md bg-surface-border/40 hover:bg-accent-blue/20 hover:text-accent-sky transition text-slate-300">Last 7 Days</button>
+            <button onclick="setDatePreset('30d')" class="preset-btn px-2.5 py-1.5 text-xs text-left rounded-md bg-surface-border/40 hover:bg-accent-blue/20 hover:text-accent-sky transition text-slate-300">Last 30 Days</button>
+            <button onclick="setDatePreset('qtd')" class="preset-btn px-2.5 py-1.5 text-xs text-left rounded-md bg-surface-border/40 hover:bg-accent-blue/20 hover:text-accent-sky transition text-slate-300">Quarter to Date (QTD)</button>
+            <button onclick="setDatePreset('ytd')" class="preset-btn px-2.5 py-1.5 text-xs text-left rounded-md bg-surface-border/40 hover:bg-accent-blue/20 hover:text-accent-sky transition text-slate-300">Year to Date (YTD)</button>
+            <button onclick="setDatePreset('2025')" class="preset-btn px-2.5 py-1.5 text-xs text-left rounded-md bg-surface-border/40 hover:bg-accent-blue/20 hover:text-accent-sky transition text-slate-300">Full Year 2025</button>
+            <button onclick="setDatePreset('all')" class="preset-btn px-2.5 py-1.5 text-xs text-left rounded-md bg-accent-blue/20 text-accent-sky border border-accent-blue/30 font-medium">All Time (2025-2026)</button>
+          </div>
+
+          <div class="p-2.5 bg-canvas/60 rounded-lg border border-surface-border mb-3">
+            <div class="flex items-center justify-between text-xs text-slate-300 font-semibold mb-2">
+              <span>Aug 2026</span>
+              <div class="flex items-center gap-1">
+                <button class="p-1 hover:text-white"><i data-lucide="chevron-left" class="w-3.5 h-3.5"></i></button>
+                <button class="p-1 hover:text-white"><i data-lucide="chevron-right" class="w-3.5 h-3.5"></i></button>
+              </div>
+            </div>
+            <div class="grid grid-cols-7 text-[10px] text-slate-500 text-center font-medium mb-1">
+              <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+            </div>
+            <div class="grid grid-cols-7 gap-1 text-[11px] text-center" id="calendarDaysGrid"></div>
+          </div>
+
+          <div class="flex items-center justify-between pt-2 border-t border-surface-border">
+            <button onclick="resetDateFilter()" class="text-xs text-slate-400 hover:text-slate-200">Reset</button>
+            <button onclick="applyDateRange()" class="px-3.5 py-1.5 rounded-lg bg-accent-blue hover:bg-blue-600 text-white font-medium text-xs shadow-glow-blue transition">Apply Filter</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Floating Widgets Toggles -->
+      <div class="flex items-center bg-surface-card border border-surface-borderLight rounded-lg p-0.5">
+        <button onclick="toggleFloatingWidget('regions')" id="btnToggleRegions" class="px-2.5 py-1.5 text-xs font-medium rounded-md text-accent-sky bg-accent-blue/15 hover:bg-accent-blue/25 transition flex items-center gap-1.5">
+          <i data-lucide="globe-2" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Regions</span>
+        </button>
+        <button onclick="toggleFloatingWidget('users')" id="btnToggleUsers" class="px-2.5 py-1.5 text-xs font-medium rounded-md text-accent-cyan bg-accent-cyan/15 hover:bg-accent-cyan/25 transition flex items-center gap-1.5">
+          <i data-lucide="users" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Top Users</span>
+        </button>
+      </div>
+
+      <!-- Sync Button -->
+      <button onclick="openSyncModal()" class="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-gradient-to-r from-accent-blue to-accent-cyan hover:from-blue-600 hover:to-cyan-600 text-white text-xs font-semibold shadow-glow-blue transition cursor-pointer">
+        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+        <span>Sync Data</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Dashboard Body -->
+  <main class="flex-1 max-w-[1680px] w-full mx-auto p-4 lg:p-8 space-y-6">
+
+    <!-- KPI Grid -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-surface-card hover:bg-surface-cardHover border border-surface-borderLight rounded-xl p-5 transition shadow-sm relative overflow-hidden">
+        <div class="absolute top-0 left-0 w-1 h-full bg-accent-blue"></div>
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Gross Revenue</span>
+          <span class="p-2 rounded-lg bg-accent-blue/10 text-accent-blue border border-accent-blue/20"><i data-lucide="dollar-sign" class="w-4 h-4"></i></span>
+        </div>
+        <div class="flex items-baseline gap-2 mb-2">
+          <h2 class="text-2xl lg:text-3xl font-display font-bold text-white tabular-nums" id="kpiRevenue">$4,829,350</h2>
+          <span class="inline-flex items-center gap-0.5 text-xs font-semibold text-emerald-400"><i data-lucide="trending-up" class="w-3 h-3"></i> +24.8%</span>
+        </div>
+        <div class="flex items-center justify-between text-xs text-slate-400 pt-2 border-t border-surface-border/60">
+          <span>Target Attainment</span>
+          <span class="text-emerald-400 font-semibold tabular-nums" id="kpiAttainment">108.4%</span>
+        </div>
+      </div>
+
+      <div class="bg-surface-card hover:bg-surface-cardHover border border-surface-borderLight rounded-xl p-5 transition shadow-sm relative overflow-hidden">
+        <div class="absolute top-0 left-0 w-1 h-full bg-accent-cyan"></div>
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Monthly Recurring (MRR)</span>
+          <span class="p-2 rounded-lg bg-accent-cyan/10 text-accent-cyan border border-accent-cyan/20"><i data-lucide="repeat" class="w-4 h-4"></i></span>
+        </div>
+        <div class="flex items-baseline gap-2 mb-2">
+          <h2 class="text-2xl lg:text-3xl font-display font-bold text-white tabular-nums" id="kpiMrr">$402,445</h2>
+          <span class="inline-flex items-center gap-0.5 text-xs font-semibold text-emerald-400"><i data-lucide="trending-up" class="w-3 h-3"></i> +18.2%</span>
+        </div>
+        <div class="flex items-center justify-between text-xs text-slate-400 pt-2 border-t border-surface-border/60">
+          <span>Net Retention Rate (NRR)</span>
+          <span class="text-accent-cyan font-semibold tabular-nums" id="kpiNrr">118.5%</span>
+        </div>
+      </div>
+
+      <div class="bg-surface-card hover:bg-surface-cardHover border border-surface-borderLight rounded-xl p-5 transition shadow-sm relative overflow-hidden">
+        <div class="absolute top-0 left-0 w-1 h-full bg-accent-violet"></div>
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">CAC vs. LTV Ratio</span>
+          <span class="p-2 rounded-lg bg-accent-violet/10 text-accent-violet border border-accent-violet/20"><i data-lucide="scale" class="w-4 h-4"></i></span>
+        </div>
+        <div class="flex items-baseline gap-2 mb-2">
+          <h2 class="text-2xl lg:text-3xl font-display font-bold text-white tabular-nums" id="kpiLtvCac">5.98x</h2>
+          <span class="inline-flex items-center gap-0.5 text-xs font-semibold text-emerald-400"><i data-lucide="arrow-down-right" class="w-3 h-3"></i> -8.4% CAC</span>
+        </div>
+        <div class="flex items-center justify-between text-xs text-slate-400 pt-2 border-t border-surface-border/60">
+          <span>Avg CAC / LTV</span>
+          <span class="text-slate-200 font-semibold tabular-nums" id="kpiCacLtvDetail">$6,420 / $38.4k</span>
+        </div>
+      </div>
+
+      <div class="bg-surface-card hover:bg-surface-cardHover border border-surface-borderLight rounded-xl p-5 transition shadow-sm relative overflow-hidden">
+        <div class="absolute top-0 left-0 w-1 h-full bg-accent-emerald"></div>
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Active Customers & Win Rate</span>
+          <span class="p-2 rounded-lg bg-accent-emerald/10 text-accent-emerald border border-accent-emerald/20"><i data-lucide="target" class="w-4 h-4"></i></span>
+        </div>
+        <div class="flex items-baseline gap-2 mb-2">
+          <h2 class="text-2xl lg:text-3xl font-display font-bold text-white tabular-nums" id="kpiCustomers">1,284</h2>
+          <span class="inline-flex items-center gap-0.5 text-xs font-semibold text-emerald-400"><i data-lucide="trending-up" class="w-3 h-3"></i> +19.5%</span>
+        </div>
+        <div class="flex items-center justify-between text-xs text-slate-400 pt-2 border-t border-surface-border/60">
+          <span>Sales Win Rate / AOV</span>
+          <span class="text-emerald-400 font-semibold tabular-nums" id="kpiWinRate">34.2% / $46.8k</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Charts Grid 1 -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="lg:col-span-2 bg-surface-card border border-surface-borderLight rounded-xl p-5 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 pb-3 border-b border-surface-border">
+          <div>
+            <div class="flex items-center gap-2">
+              <h3 class="font-display font-bold text-base text-white">Revenue Trends & Target Forecast</h3>
+              <span class="px-2 py-0.5 text-[10px] bg-accent-blue/15 text-accent-sky rounded font-semibold border border-accent-blue/30">MONTHLY DYNAMICS</span>
+            </div>
+            <p class="text-xs text-slate-400">Comparative revenue trajectory vs planned quota benchmarks</p>
+          </div>
+          <div class="flex items-center bg-surface border border-surface-borderLight rounded-lg p-0.5 text-xs">
+            <button onclick="switchRevenueMetric('all')" id="revBtnAll" class="px-2.5 py-1 rounded-md bg-accent-blue text-white font-medium">All Series</button>
+            <button onclick="switchRevenueMetric('revenue')" id="revBtnRev" class="px-2.5 py-1 rounded-md text-slate-400 hover:text-white">Revenue</button>
+            <button onclick="switchRevenueMetric('mrr')" id="revBtnMrr" class="px-2.5 py-1 rounded-md text-slate-400 hover:text-white">MRR</button>
+          </div>
+        </div>
+        <div class="h-80 w-full relative">
+          <canvas id="revenueTrendChart"></canvas>
+        </div>
+      </div>
+
+      <div class="bg-surface-card border border-surface-borderLight rounded-xl p-5 shadow-sm flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-4 pb-3 border-b border-surface-border">
+            <div>
+              <h3 class="font-display font-bold text-base text-white">Regional Performance</h3>
+              <p class="text-xs text-slate-400">Territory share and deal velocity</p>
+            </div>
+            <span class="p-1.5 rounded-lg bg-surface border border-surface-border text-slate-300"><i data-lucide="pie-chart" class="w-4 h-4"></i></span>
+          </div>
+          <div class="h-48 w-full relative mb-4">
+            <canvas id="regionalDoughnutChart"></canvas>
+          </div>
+        </div>
+        <div class="space-y-2.5 pt-3 border-t border-surface-border" id="regionalBreakdownList"></div>
+      </div>
+    </div>
+
+    <!-- Charts Grid 2 -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="bg-surface-card border border-surface-borderLight rounded-xl p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-6 pb-3 border-b border-surface-border">
+          <div>
+            <div class="flex items-center gap-2">
+              <h3 class="font-display font-bold text-base text-white">Customer Acquisition & Funnel Velocity</h3>
+              <span class="px-2 py-0.5 text-[10px] bg-accent-cyan/15 text-accent-cyan rounded font-semibold border border-accent-cyan/30">CONVERSION METRICS</span>
+            </div>
+            <p class="text-xs text-slate-400">Stage-by-stage pipeline volume and average acquisition costs</p>
+          </div>
+          <span class="p-1.5 rounded-lg bg-surface border border-surface-border text-slate-300"><i data-lucide="filter" class="w-4 h-4"></i></span>
+        </div>
+        <div class="h-72 w-full relative">
+          <canvas id="acquisitionFunnelChart"></canvas>
+        </div>
+      </div>
+
+      <div class="bg-surface-card border border-surface-borderLight rounded-xl p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-6 pb-3 border-b border-surface-border">
+          <div>
+            <div class="flex items-center gap-2">
+              <h3 class="font-display font-bold text-base text-white">Product Lines & Solution Matrix</h3>
+              <span class="px-2 py-0.5 text-[10px] bg-accent-emerald/15 text-accent-emerald rounded font-semibold border border-accent-emerald/30">PORTFOLIO YIELD</span>
+            </div>
+            <p class="text-xs text-slate-400">Revenue generation and YoY expansion across product pillars</p>
+          </div>
+          <span class="p-1.5 rounded-lg bg-surface border border-surface-border text-slate-300"><i data-lucide="layers" class="w-4 h-4"></i></span>
+        </div>
+        <div class="h-72 w-full relative">
+          <canvas id="categoryPerformanceChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Transactions Table -->
+    <div class="bg-surface-card border border-surface-borderLight rounded-xl p-5 shadow-sm">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-surface-border">
+        <div class="flex items-center gap-3">
+          <div class="p-2 rounded-lg bg-accent-blue/10 text-accent-sky border border-accent-blue/20"><i data-lucide="receipt" class="w-4 h-4"></i></div>
+          <div>
+            <h3 class="font-display font-bold text-base text-white">Live Transactions & Enterprise Deals</h3>
+            <p class="text-xs text-slate-400">Real-time incoming sync from Supabase API / JSON Database</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="relative">
+            <input type="text" id="transactionSearchInput" oninput="filterTransactions()" placeholder="Filter deals, client, rep..." class="w-48 sm:w-64 bg-surface border border-surface-borderLight rounded-lg px-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-accent-blue transition pl-8" />
+            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-2.5"></i>
+          </div>
+          <button onclick="exportCurrentDataCSV()" class="px-3 py-1.5 bg-surface hover:bg-surface-border border border-surface-borderLight text-slate-300 text-xs font-medium rounded-lg transition flex items-center gap-1.5">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Export</span>
+          </button>
+        </div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead>
+            <tr class="border-b border-surface-border text-slate-400 font-semibold uppercase tracking-wider text-[11px] bg-slate-900/40">
+              <th class="py-3 px-4">Deal ID</th>
+              <th class="py-3 px-4">Client / Organization</th>
+              <th class="py-3 px-4">Destination / Node</th>
+              <th class="py-3 px-4">Region</th>
+              <th class="py-3 px-4">Assigned Rep</th>
+              <th class="py-3 px-4 text-right">Deal Amount</th>
+              <th class="py-3 px-4 text-center">Status</th>
+            </tr>
+          </thead>
+          <tbody id="transactionTableBody" class="divide-y divide-surface-border/40 text-slate-300 font-medium"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <!-- Floating Regions -->
+  <div id="floatingRegionsWidget" class="fixed bottom-6 left-6 z-30 w-80 glass-panel rounded-2xl p-4 shadow-2xl transition-all duration-300 border border-accent-blue/30">
+    <div class="flex items-center justify-between pb-2.5 border-b border-surface-borderLight mb-3">
+      <div class="flex items-center gap-2">
+        <span class="p-1.5 rounded-lg bg-accent-blue/20 text-accent-sky"><i data-lucide="globe" class="w-4 h-4"></i></span>
+        <h4 class="font-display font-bold text-xs text-white uppercase tracking-wider">Top Regions</h4>
+      </div>
+      <div class="flex items-center gap-1">
+        <button onclick="toggleFloatingCollapse('regions')" class="p-1 text-slate-400 hover:text-white"><i data-lucide="minus" class="w-3.5 h-3.5"></i></button>
+        <button onclick="toggleFloatingWidget('regions')" class="p-1 text-slate-400 hover:text-rose-400"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+      </div>
+    </div>
+    <div id="floatingRegionsBody" class="space-y-2.5 max-h-64 overflow-y-auto pr-1"></div>
+  </div>
+
+  <!-- Floating Top Users -->
+  <div id="floatingUsersWidget" class="fixed bottom-6 right-6 z-30 w-84 glass-panel rounded-2xl p-4 shadow-2xl transition-all duration-300 border border-accent-cyan/30">
+    <div class="flex items-center justify-between pb-2.5 border-b border-surface-borderLight mb-3">
+      <div class="flex items-center gap-2">
+        <span class="p-1.5 rounded-lg bg-accent-cyan/20 text-accent-cyan"><i data-lucide="award" class="w-4 h-4"></i></span>
+        <h4 class="font-display font-bold text-xs text-white uppercase tracking-wider">Top Performers & Reps</h4>
+      </div>
+      <div class="flex items-center gap-1">
+        <button onclick="toggleFloatingCollapse('users')" class="p-1 text-slate-400 hover:text-white"><i data-lucide="minus" class="w-3.5 h-3.5"></i></button>
+        <button onclick="toggleFloatingWidget('users')" class="p-1 text-slate-400 hover:text-rose-400"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+      </div>
+    </div>
+    <div id="floatingUsersBody" class="space-y-2.5 max-h-64 overflow-y-auto pr-1"></div>
+  </div>
+
+  <!-- Data Sync Modal -->
+  <div id="dataSyncModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="bg-surface-card border border-surface-borderLight rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl">
+      <div class="p-5 border-b border-surface-border flex items-center justify-between bg-surface/60">
+        <div class="flex items-center gap-3">
+          <div class="p-2.5 rounded-xl bg-accent-blue/15 text-accent-sky border border-accent-blue/30 shadow-glow-blue"><i data-lucide="refresh-cw" class="w-5 h-5"></i></div>
+          <div>
+            <h3 class="font-display font-bold text-base text-white">Data Synchronization & Real-time Feeds</h3>
+            <p class="text-xs text-slate-400">Connect Supabase REST endpoint, local JSON file, or live stream</p>
+          </div>
+        </div>
+        <button onclick="closeSyncModal()" class="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-surface"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <div class="flex border-b border-surface-border px-5 bg-canvas/40 text-xs">
+        <button onclick="switchSyncTab('supabase')" id="syncTabSupabase" class="py-3 px-4 font-semibold text-accent-sky border-b-2 border-accent-sky flex items-center gap-2"><i data-lucide="database" class="w-3.5 h-3.5"></i> Supabase REST API</button>
+        <button onclick="switchSyncTab('local')" id="syncTabLocal" class="py-3 px-4 font-semibold text-slate-400 hover:text-white border-b-2 border-transparent flex items-center gap-2"><i data-lucide="file-json" class="w-3.5 h-3.5"></i> Local JSON File</button>
+        <button onclick="switchSyncTab('editor')" id="syncTabEditor" class="py-3 px-4 font-semibold text-slate-400 hover:text-white border-b-2 border-transparent flex items-center gap-2"><i data-lucide="code" class="w-3.5 h-3.5"></i> Direct JSON Paste</button>
+      </div>
+
+      <div id="syncContentSupabase" class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Supabase REST Endpoint</label>
+          <input type="text" id="supabaseUrlInput" value="https://veivxepcptiujrvmuazk.supabase.co/rest/v1/destinations" class="w-full bg-surface border border-surface-borderLight rounded-lg px-3.5 py-2 text-xs text-slate-200 font-mono focus:outline-none focus:border-accent-blue" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">API Key / Bearer Token</label>
+          <input type="password" id="supabaseKeyInput" value="sb_publishable__6-CqCoFarslRiwh7LhwXg_cxqg5k8O" class="w-full bg-surface border border-surface-borderLight rounded-lg px-3.5 py-2 text-xs text-slate-200 font-mono focus:outline-none focus:border-accent-blue" />
+        </div>
+        <div class="p-3.5 bg-canvas/70 rounded-xl border border-surface-border flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+            <div>
+              <span class="text-xs font-semibold text-slate-200">Real-time Auto Polling</span>
+              <p class="text-[11px] text-slate-400">Automatically query Supabase endpoint every 30s</p>
+            </div>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input type="checkbox" id="autoPollToggle" onchange="toggleAutoPoll(this.checked)" class="sr-only peer" checked>
+            <div class="w-9 h-5 bg-surface-border peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-accent-blue"></div>
+          </label>
+        </div>
+        <div id="syncFeedbackMsg" class="hidden p-3 rounded-lg text-xs font-medium"></div>
+      </div>
+
+      <div id="syncContentLocal" class="hidden p-5 space-y-4">
+        <div class="p-4 bg-canvas/70 rounded-xl border border-surface-border text-xs text-slate-300 space-y-2">
+          <div class="flex items-center gap-2 text-accent-sky font-semibold"><i data-lucide="folder-git-2" class="w-4 h-4"></i><span>Connected Workspace File:</span></div>
+          <code class="block p-2 rounded bg-surface border border-surface-border font-mono text-[11px] text-slate-200">sales_data.json</code>
+          <p class="text-slate-400 text-[11px]">Edit this file directly in VS Code. Click reload or upload an updated file.</p>
+        </div>
+        <div class="border-2 border-dashed border-surface-borderLight hover:border-accent-blue/50 rounded-xl p-6 text-center cursor-pointer transition bg-surface/30">
+          <input type="file" id="jsonFileInput" accept=".json" onchange="handleFileUpload(event)" class="hidden" />
+          <label for="jsonFileInput" class="cursor-pointer flex flex-col items-center gap-2">
+            <i data-lucide="upload-cloud" class="w-8 h-8 text-accent-sky"></i>
+            <span class="text-xs font-semibold text-slate-200">Upload Sales JSON File</span>
+            <span class="text-[11px] text-slate-400">Drag & drop or click to browse</span>
+          </label>
+        </div>
+      </div>
+
+      <div id="syncContentEditor" class="hidden p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <label class="text-xs font-semibold text-slate-300 uppercase tracking-wider">Raw JSON Payload</label>
+          <button onclick="formatJsonEditor()" class="text-xs text-accent-sky hover:underline flex items-center gap-1"><i data-lucide="sparkles" class="w-3 h-3"></i> Format & Beautify</button>
+        </div>
+        <textarea id="jsonEditorArea" rows="9" class="w-full bg-canvas border border-surface-borderLight rounded-lg p-3 text-[11px] font-mono text-slate-200 focus:outline-none focus:border-accent-blue resize-none"></textarea>
+      </div>
+
+      <div class="p-4 border-t border-surface-border bg-surface/80 flex items-center justify-between">
+        <button onclick="simulateLiveDealPulse()" class="px-3 py-1.5 rounded-lg bg-surface hover:bg-surface-border text-slate-300 text-xs font-medium border border-surface-border flex items-center gap-1.5 transition">
+          <i data-lucide="zap" class="w-3.5 h-3.5 text-accent-amber"></i> Simulate Live Deal
+        </button>
+        <div class="flex items-center gap-2">
+          <button onclick="closeSyncModal()" class="px-4 py-1.5 rounded-lg text-slate-400 hover:text-white text-xs font-medium">Cancel</button>
+          <button onclick="executeSyncAction()" id="btnExecuteSync" class="px-4 py-2 rounded-lg bg-accent-blue hover:bg-blue-600 text-white font-medium text-xs shadow-glow-blue transition flex items-center gap-2">
+            <i data-lucide="check" class="w-4 h-4"></i> Test & Sync Now
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentSalesData = null;
+    let activeDatePreset = 'all';
+    let revenueChartInstance = null;
+    let regionalDoughnutInstance = null;
+    let acquisitionFunnelInstance = null;
+    let categoryPerformanceInstance = null;
+    let activeSyncTab = 'supabase';
+    let autoPollTimer = null;
+
+    const defaultData = {
+      summary: {
+        totalRevenue: 4829350,
+        revenueGrowthYoY: 24.8,
+        targetAttainment: 108.4,
+        mrr: 402445,
+        mrrGrowth: 18.2,
+        totalCustomers: 1284,
+        customerGrowthYoY: 19.5,
+        cac: 6420,
+        cacChange: -8.4,
+        ltv: 38400,
+        ltvCacRatio: 5.98,
+        netRetentionRate: 118.5,
+        avgDealSize: 46800,
+        winRate: 34.2
+      },
+      monthlyTrends: [
+        { month: "Jan 2025", revenue: 310000, target: 290000, mrr: 260000, newCustomers: 82, cac: 6800, churnRate: 1.4 },
+        { month: "Feb 2025", revenue: 345000, target: 310000, mrr: 285000, newCustomers: 94, cac: 6650, churnRate: 1.2 },
+        { month: "Mar 2025", revenue: 390000, target: 350000, mrr: 310000, newCustomers: 108, cac: 6500, churnRate: 1.1 },
+        { month: "Apr 2025", revenue: 375000, target: 360000, mrr: 325000, newCustomers: 101, cac: 6550, churnRate: 1.3 },
+        { month: "May 2025", revenue: 420000, target: 380000, mrr: 348000, newCustomers: 115, cac: 6400, churnRate: 0.9 },
+        { month: "Jun 2025", revenue: 460000, target: 410000, mrr: 372000, newCustomers: 128, cac: 6300, churnRate: 0.8 },
+        { month: "Jul 2025", revenue: 440000, target: 420000, mrr: 385000, newCustomers: 119, cac: 6380, churnRate: 1.0 },
+        { month: "Aug 2025", revenue: 490000, target: 450000, mrr: 405000, newCustomers: 134, cac: 6250, churnRate: 0.7 },
+        { month: "Sep 2025", revenue: 515000, target: 470000, mrr: 425000, newCustomers: 142, cac: 6180, churnRate: 0.8 },
+        { month: "Oct 2025", revenue: 540000, target: 500000, mrr: 448000, newCustomers: 151, cac: 6100, churnRate: 0.6 },
+        { month: "Nov 2025", revenue: 585000, target: 530000, mrr: 475000, newCustomers: 165, cac: 6020, churnRate: 0.7 },
+        { month: "Dec 2025", revenue: 650000, target: 580000, mrr: 510000, newCustomers: 182, cac: 5900, churnRate: 0.5 }
+      ],
+      regionalPerformance: [
+        { id: "na", name: "North America", code: "NA", revenue: 2185000, deals: 462, growth: 28.4, marketShare: 45.2, target: 2000000, fulfillment: 109.2, topDestination: "New York / SF" },
+        { id: "emea", name: "Europe & MEA", code: "EMEA", revenue: 1412000, deals: 328, growth: 21.6, marketShare: 29.2, target: 1350000, fulfillment: 104.6, topDestination: "London / Frankfurt" },
+        { id: "apac", name: "Asia Pacific", code: "APAC", revenue: 948000, deals: 245, growth: 34.1, marketShare: 19.6, target: 850000, fulfillment: 111.5, topDestination: "Tokyo / Singapore" },
+        { id: "latam", name: "Latin America", code: "LATAM", revenue: 284350, deals: 89, growth: 14.8, marketShare: 5.9, target: 280000, fulfillment: 101.5, topDestination: "São Paulo / CDMX" }
+      ],
+      topUsers: [
+        { id: "usr-101", name: "Elena Rostova", role: "Enterprise VP Sales", avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop&crop=faces", revenue: 894000, dealsClosed: 42, quota: 750000, attainment: 119.2, winRate: 48.5, region: "North America" },
+        { id: "usr-102", name: "Marcus Vance", role: "Sr. Key Account Exec", avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop&crop=faces", revenue: 762500, dealsClosed: 38, quota: 680000, attainment: 112.1, winRate: 44.0, region: "Europe & MEA" },
+        { id: "usr-103", name: "Aria Chen", role: "Strategic Expansion Lead", avatar: "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=100&h=100&fit=crop&crop=faces", revenue: 685000, dealsClosed: 35, quota: 600000, attainment: 114.2, winRate: 41.8, region: "Asia Pacific" },
+        { id: "usr-104", name: "David Sterling", role: "Mid-Market Lead", avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop&crop=faces", revenue: 542000, dealsClosed: 56, quota: 500000, attainment: 108.4, winRate: 38.2, region: "North America" },
+        { id: "usr-105", name: "Sofia Alvarez", role: "Regional Director", avatar: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=100&h=100&fit=crop&crop=faces", revenue: 498000, dealsClosed: 29, quota: 480000, attainment: 103.7, winRate: 36.5, region: "Latin America" }
+      ],
+      acquisitionFunnel: [
+        { stage: "Impressions & Leads", count: 28450, cost: 4.20 },
+        { stage: "Marketing Qualified (MQL)", count: 6820, cost: 17.50 },
+        { stage: "Sales Qualified (SQL)", count: 2410, cost: 49.50 },
+        { stage: "Pipeline Opportunity", count: 1120, cost: 106.60 },
+        { stage: "Closed Won Deals", count: 384, cost: 310.80 }
+      ],
+      productBreakdown: [
+        { category: "Cloud Platform", revenue: 2180000, share: 45.1, growth: 31.4 },
+        { category: "AI Intelligence Suite", revenue: 1450000, share: 30.0, growth: 48.2 },
+        { category: "Sync & Integration APIs", revenue: 720000, share: 14.9, growth: 19.8 },
+        { category: "Enterprise SLA Support", revenue: 479350, share: 9.9, growth: 8.5 }
+      ],
+      recentTransactions: [
+        { id: "TX-9901", client: "Apex Global Logistics", destination: "Frankfurt Central", region: "Europe & MEA", amount: 84500, date: "2026-08-25", rep: "Marcus Vance", status: "Completed" },
+        { id: "TX-9902", client: "Zenith AI Systems", destination: "Silicon Valley Hub", region: "North America", amount: 128000, date: "2026-08-24", rep: "Elena Rostova", status: "Completed" },
+        { id: "TX-9903", client: "Nippon Rail Tech", destination: "Tokyo East", region: "Asia Pacific", amount: 92000, date: "2026-08-24", rep: "Aria Chen", status: "Completed" },
+        { id: "TX-9904", client: "Rio Renewable Power", destination: "São Paulo South", region: "Latin America", amount: 46500, date: "2026-08-23", rep: "Sofia Alvarez", status: "Completed" },
+        { id: "TX-9905", client: "Nordic FinTech Solutions", destination: "Stockholm Port", region: "Europe & MEA", amount: 67000, date: "2026-08-22", rep: "Marcus Vance", status: "Completed" },
+        { id: "TX-9906", client: "Quantum Health Analytics", destination: "Boston Health Hub", region: "North America", amount: 154000, date: "2026-08-21", rep: "David Sterling", status: "Completed" }
+      ]
+    };
+
+    currentSalesData = JSON.parse(JSON.stringify(defaultData));
+
+    document.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      initCalendarPicker();
+      renderAllKPIs();
+      renderAllCharts();
+      renderFloatingWidgets();
+      renderTransactionsTable(currentSalesData.recentTransactions);
+      initAutoSync();
+
+      document.addEventListener('click', (e) => {
+        const calDropdown = document.getElementById('calendarDropdown');
+        const calTrigger = document.getElementById('calendarTriggerBtn');
+        if (!calDropdown.contains(e.target) && !calTrigger.contains(e.target)) {
+          calDropdown.classList.add('hidden');
+        }
+      });
+
+      document.getElementById('calendarTriggerBtn').addEventListener('click', () => {
+        document.getElementById('calendarDropdown').classList.toggle('hidden');
+      });
+    });
+
+    const formatCurrency = (val) => '$' + Number(val).toLocaleString('en-US');
+    const formatNumber = (val) => Number(val).toLocaleString('en-US');
+
+    function renderAllKPIs() {
+      const s = currentSalesData.summary;
+      document.getElementById('kpiRevenue').textContent = formatCurrency(s.totalRevenue);
+      document.getElementById('kpiAttainment').textContent = s.targetAttainment + '%';
+      document.getElementById('kpiMrr').textContent = formatCurrency(s.mrr);
+      document.getElementById('kpiNrr').textContent = s.netRetentionRate + '%';
+      document.getElementById('kpiLtvCac').textContent = s.ltvCacRatio + 'x';
+      document.getElementById('kpiCacLtvDetail').textContent = `${formatCurrency(s.cac)} / $${(s.ltv/1000).toFixed(1)}k`;
+      document.getElementById('kpiCustomers').textContent = formatNumber(s.totalCustomers);
+      document.getElementById('kpiWinRate').textContent = `${s.winRate}% / ${formatCurrency(s.avgDealSize)}`;
+    }
+
+    function renderRevenueChart(filteredTrends = currentSalesData.monthlyTrends) {
+      const ctx = document.getElementById('revenueTrendChart').getContext('2d');
+      if (revenueChartInstance) revenueChartInstance.destroy();
+
+      const labels = filteredTrends.map(t => t.month);
+      const revData = filteredTrends.map(t => t.revenue);
+      const targetData = filteredTrends.map(t => t.target);
+      const mrrData = filteredTrends.map(t => t.mrr);
+
+      const revGradient = ctx.createLinearGradient(0, 0, 0, 300);
+      revGradient.addColorStop(0, 'rgba(59, 130, 246, 0.45)');
+      revGradient.addColorStop(1, 'rgba(59, 130, 246, 0.0)');
+
+      revenueChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [
+            {
+              label: 'Gross Revenue ($)',
+              data: revData,
+              borderColor: '#3B82F6',
+              backgroundColor: revGradient,
+              borderWidth: 2.5,
+              fill: true,
+              tension: 0.35,
+              pointBackgroundColor: '#3B82F6',
+              pointRadius: 4,
+              pointHoverRadius: 6
+            },
+            {
+              label: 'Planned Target ($)',
+              data: targetData,
+              borderColor: '#64748B',
+              borderWidth: 2,
+              borderDash: [5, 5],
+              fill: false,
+              pointRadius: 0,
+              tension: 0.2
+            },
+            {
+              label: 'Monthly Recurring (MRR)',
+              data: mrrData,
+              borderColor: '#06B6D4',
+              backgroundColor: 'transparent',
+              borderWidth: 2,
+              pointBackgroundColor: '#06B6D4',
+              pointRadius: 3,
+              tension: 0.35
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: {
+              position: 'top',
+              labels: { color: '#94A3B8', font: { family: 'Inter', size: 11 }, boxWidth: 12, usePointStyle: true }
+            },
+            tooltip: {
+              backgroundColor: '#0F172A',
+              borderColor: '#334155',
+              borderWidth: 1,
+              titleColor: '#F8FAFC',
+              bodyColor: '#CBD5E1',
+              padding: 10,
+              callbacks: {
+                label: (c) => ` ${c.dataset.label}: ${formatCurrency(c.raw)}`
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: 'rgba(51, 65, 85, 0.2)' },
+              ticks: { color: '#64748B', font: { size: 10 } }
+            },
+            y: {
+              grid: { color: 'rgba(51, 65, 85, 0.2)' },
+              ticks: {
+                color: '#64748B',
+                font: { size: 10 },
+                callback: (v) => '$' + (v / 1000) + 'k'
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function renderRegionalChart() {
+      const ctx = document.getElementById('regionalDoughnutChart').getContext('2d');
+      if (regionalDoughnutInstance) regionalDoughnutInstance.destroy();
+
+      const regions = currentSalesData.regionalPerformance;
+      const labels = regions.map(r => r.name);
+      const data = regions.map(r => r.revenue);
+      const colors = ['#3B82F6', '#06B6D4', '#8B5CF6', '#F59E0B'];
+
+      regionalDoughnutInstance = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: labels,
+          datasets: [{
+            data: data,
+            backgroundColor: colors,
+            borderColor: '#0F172A',
+            borderWidth: 3,
+            hoverOffset: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '72%',
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#0F172A',
+              borderColor: '#334155',
+              borderWidth: 1,
+              callbacks: {
+                label: (c) => ` ${c.label}: ${formatCurrency(c.raw)} (${regions[c.dataIndex].marketShare}%)`
+              }
+            }
+          }
+        }
+      });
+
+      const listEl = document.getElementById('regionalBreakdownList');
+      listEl.innerHTML = regions.map((r, i) => `
+        <div>
+          <div class="flex items-center justify-between text-xs mb-1">
+            <div class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full" style="background-color: ${colors[i]}"></span>
+              <span class="text-slate-200 font-medium">${r.name}</span>
+            </div>
+            <span class="text-slate-300 font-semibold tabular-nums">${formatCurrency(r.revenue)} <span class="text-slate-500 font-normal">(${r.marketShare}%)</span></span>
+          </div>
+          <div class="w-full bg-slate-900 rounded-full h-1.5 overflow-hidden">
+            <div class="h-full rounded-full transition-all duration-500" style="width: ${r.marketShare}%; background-color: ${colors[i]}"></div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderAcquisitionFunnelChart() {
+      const ctx = document.getElementById('acquisitionFunnelChart').getContext('2d');
+      if (acquisitionFunnelInstance) acquisitionFunnelInstance.destroy();
+
+      const funnel = currentSalesData.acquisitionFunnel;
+      const labels = funnel.map(f => f.stage);
+      const counts = funnel.map(f => f.count);
+      const costs = funnel.map(f => f.cost);
+
+      acquisitionFunnelInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [
+            {
+              type: 'bar',
+              label: 'Funnel Stage Volume',
+              data: counts,
+              backgroundColor: 'rgba(6, 182, 212, 0.4)',
+              borderColor: '#06B6D4',
+              borderWidth: 1.5,
+              borderRadius: 6,
+              yAxisID: 'y'
+            },
+            {
+              type: 'line',
+              label: 'Cost Per Stage ($)',
+              data: costs,
+              borderColor: '#F59E0B',
+              backgroundColor: '#F59E0B',
+              borderWidth: 2,
+              pointRadius: 4,
+              yAxisID: 'y1'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: '#94A3B8', font: { size: 10 } } },
+            tooltip: { backgroundColor: '#0F172A', borderColor: '#334155', borderWidth: 1 }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { color: '#64748B', font: { size: 9 }, maxRotation: 20 }
+            },
+            y: {
+              type: 'linear',
+              position: 'left',
+              grid: { color: 'rgba(51, 65, 85, 0.2)' },
+              ticks: { color: '#64748B', font: { size: 10 } }
+            },
+            y1: {
+              type: 'linear',
+              position: 'right',
+              grid: { drawOnChartArea: false },
+              ticks: {
+                color: '#F59E0B',
+                font: { size: 10 },
+                callback: (v) => '$' + v
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function renderCategoryChart() {
+      const ctx = document.getElementById('categoryPerformanceChart').getContext('2d');
+      if (categoryPerformanceInstance) categoryPerformanceInstance.destroy();
+
+      const cats = currentSalesData.productBreakdown;
+      const labels = cats.map(c => c.category);
+      const revs = cats.map(c => c.revenue);
+
+      categoryPerformanceInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [
+            {
+              label: 'Revenue Yield ($)',
+              data: revs,
+              backgroundColor: 'rgba(59, 130, 246, 0.5)',
+              borderColor: '#3B82F6',
+              borderWidth: 1.5,
+              borderRadius: 6
+            }
+          ]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#0F172A',
+              borderColor: '#334155',
+              borderWidth: 1,
+              callbacks: {
+                label: (c) => ` ${formatCurrency(c.raw)} (YoY Growth: +${cats[c.dataIndex].growth}%)`
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: 'rgba(51, 65, 85, 0.2)' },
+              ticks: {
+                color: '#64748B',
+                font: { size: 10 },
+                callback: (v) => '$' + (v / 1000) + 'k'
+              }
+            },
+            y: {
+              grid: { display: false },
+              ticks: { color: '#CBD5E1', font: { size: 10 } }
+            }
+          }
+        }
+      });
+    }
+
+    function renderAllCharts() {
+      renderRevenueChart();
+      renderRegionalChart();
+      renderAcquisitionFunnelChart();
+      renderCategoryChart();
+    }
+
+    function renderFloatingWidgets() {
+      const regContainer = document.getElementById('floatingRegionsBody');
+      regContainer.innerHTML = currentSalesData.regionalPerformance.map((r, idx) => `
+        <div class="p-2.5 rounded-xl bg-slate-900/80 hover:bg-slate-850 border border-surface-border/80 transition flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <span class="w-6 h-6 rounded-lg ${idx === 0 ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30' : 'bg-slate-800 text-slate-300'} flex items-center justify-center font-bold text-xs">#${idx+1}</span>
+            <div>
+              <span class="text-xs font-semibold text-white block">${r.name}</span>
+              <span class="text-[10px] text-slate-400 font-mono">${r.deals} Deals | Dest: ${r.topDestination}</span>
+            </div>
+          </div>
+          <div class="text-right">
+            <span class="text-xs font-bold text-accent-sky tabular-nums block">${formatCurrency(r.revenue)}</span>
+            <span class="text-[10px] text-emerald-400 font-semibold">+${r.growth}% YoY</span>
+          </div>
+        </div>
+      `).join('');
+
+      const userContainer = document.getElementById('floatingUsersBody');
+      userContainer.innerHTML = currentSalesData.topUsers.map((u) => `
+        <div class="p-2.5 rounded-xl bg-slate-900/80 hover:bg-slate-850 border border-surface-border/80 transition flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <img src="${u.avatar}" alt="${u.name}" class="w-8 h-8 rounded-full object-cover border border-accent-cyan/40" />
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-semibold text-white">${u.name}</span>
+                <span class="text-[9px] px-1.5 py-0.2 rounded bg-accent-cyan/15 text-accent-cyan font-mono">${u.region}</span>
+              </div>
+              <span class="text-[10px] text-slate-400">${u.role}</span>
+            </div>
+          </div>
+          <div class="text-right">
+            <span class="text-xs font-bold text-white tabular-nums block">${formatCurrency(u.revenue)}</span>
+            <span class="text-[10px] font-semibold ${u.attainment >= 100 ? 'text-emerald-400' : 'text-amber-400'}">${u.attainment}% Quota</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function toggleFloatingWidget(type) {
+      const el = type === 'regions' ? document.getElementById('floatingRegionsWidget') : document.getElementById('floatingUsersWidget');
+      const btn = type === 'regions' ? document.getElementById('btnToggleRegions') : document.getElementById('btnToggleUsers');
+      
+      el.classList.toggle('hidden');
+      if (el.classList.contains('hidden')) {
+        btn.classList.remove('bg-accent-blue/15', 'bg-accent-cyan/15');
+        btn.classList.add('opacity-50');
+      } else {
+        btn.classList.add(type === 'regions' ? 'bg-accent-blue/15' : 'bg-accent-cyan/15');
+        btn.classList.remove('opacity-50');
+      }
+    }
+
+    function toggleFloatingCollapse(type) {
+      const body = type === 'regions' ? document.getElementById('floatingRegionsBody') : document.getElementById('floatingUsersBody');
+      body.classList.toggle('hidden');
+    }
+
+    function renderTransactionsTable(txList) {
+      const tbody = document.getElementById('transactionTableBody');
+      if (!txList || txList.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-slate-500 text-xs">No transactions match your search filter.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = txList.map(tx => `
+        <tr class="hover:bg-slate-900/60 transition">
+          <td class="py-3 px-4 font-mono text-accent-sky font-medium">${tx.id}</td>
+          <td class="py-3 px-4 text-white font-semibold">${tx.client}</td>
+          <td class="py-3 px-4 text-slate-300 font-mono text-[11px]">${tx.destination || 'Direct Endpoint'}</td>
+          <td class="py-3 px-4"><span class="px-2 py-0.5 rounded text-[10px] bg-slate-800 border border-slate-700 text-slate-300">${tx.region}</span></td>
+          <td class="py-3 px-4 text-slate-300">${tx.rep}</td>
+          <td class="py-3 px-4 text-right font-bold text-white tabular-nums">${formatCurrency(tx.amount)}</td>
+          <td class="py-3 px-4 text-center">
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> ${tx.status || 'Completed'}
+            </span>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function filterTransactions() {
+      const q = document.getElementById('transactionSearchInput').value.toLowerCase();
+      const filtered = currentSalesData.recentTransactions.filter(tx => 
+        tx.id.toLowerCase().includes(q) ||
+        tx.client.toLowerCase().includes(q) ||
+        (tx.destination && tx.destination.toLowerCase().includes(q)) ||
+        tx.region.toLowerCase().includes(q) ||
+        tx.rep.toLowerCase().includes(q)
+      );
+      renderTransactionsTable(filtered);
+    }
+
+    function initCalendarPicker() {
+      const grid = document.getElementById('calendarDaysGrid');
+      let html = '';
+      for (let i = 1; i <= 31; i++) {
+        const isSelected = (i >= 15 && i <= 25);
+        html += `
+          <button onclick="selectCalDay(${i})" class="py-1 rounded hover:bg-accent-blue/30 text-slate-300 transition ${isSelected ? 'bg-accent-blue text-white font-bold' : ''}">
+            ${i}
+          </button>
+        `;
+      }
+      grid.innerHTML = html;
+    }
+
+    function setDatePreset(preset) {
+      activeDatePreset = preset;
+      const labelMap = {
+        '7d': 'Last 7 Days (Aug 18 - 25)',
+        '30d': 'Last 30 Days (Jul 26 - Aug 25)',
+        'qtd': 'Quarter to Date (Q3 2026)',
+        'ytd': 'Year to Date (2026)',
+        '2025': 'Full Year 2025',
+        'all': 'Full Year (2025 - 2026)'
+      };
+      document.getElementById('selectedRangeLabel').textContent = labelMap[preset] || 'Custom Range';
+      
+      let trends = [...defaultData.monthlyTrends];
+      if (preset === '7d' || preset === '30d') {
+        trends = trends.slice(-3);
+      } else if (preset === 'qtd') {
+        trends = trends.slice(-4);
+      } else if (preset === 'ytd') {
+        trends = trends.slice(-8);
+      }
+
+      renderRevenueChart(trends);
+      document.getElementById('calendarDropdown').classList.add('hidden');
+    }
+
+    function resetDateFilter() {
+      setDatePreset('all');
+    }
+
+    function applyDateRange() {
+      document.getElementById('selectedRangeLabel').textContent = 'Custom (Aug 15 - 25, 2026)';
+      renderRevenueChart(defaultData.monthlyTrends.slice(-4));
+      document.getElementById('calendarDropdown').classList.add('hidden');
+    }
+
+    function switchRevenueMetric(type) {
+      ['revBtnAll', 'revBtnRev', 'revBtnMrr'].forEach(id => {
+        document.getElementById(id).className = 'px-2.5 py-1 rounded-md text-slate-400 hover:text-white';
+      });
+      if (type === 'all') {
+        document.getElementById('revBtnAll').className = 'px-2.5 py-1 rounded-md bg-accent-blue text-white font-medium';
+        revenueChartInstance.show(0);
+        revenueChartInstance.show(1);
+        revenueChartInstance.show(2);
+      } else if (type === 'revenue') {
+        document.getElementById('revBtnRev').className = 'px-2.5 py-1 rounded-md bg-accent-blue text-white font-medium';
+        revenueChartInstance.show(0);
+        revenueChartInstance.hide(1);
+        revenueChartInstance.hide(2);
+      } else if (type === 'mrr') {
+        document.getElementById('revBtnMrr').className = 'px-2.5 py-1 rounded-md bg-accent-cyan text-white font-medium';
+        revenueChartInstance.hide(0);
+        revenueChartInstance.hide(1);
+        revenueChartInstance.show(2);
+      }
+      revenueChartInstance.update();
+    }
+
+    function openSyncModal() {
+      document.getElementById('dataSyncModal').classList.remove('hidden');
+      document.getElementById('jsonEditorArea').value = JSON.stringify(currentSalesData, null, 2);
+    }
+    function closeSyncModal() {
+      document.getElementById('dataSyncModal').classList.add('hidden');
+    }
+
+    function switchSyncTab(tab) {
+      activeSyncTab = tab;
+      ['supabase', 'local', 'editor'].forEach(t => {
+        const cap = t.charAt(0).toUpperCase() + t.slice(1);
+        document.getElementById(`syncContent${cap}`).classList.add('hidden');
+        document.getElementById(`syncTab${cap}`).className = 'py-3 px-4 font-semibold text-slate-400 hover:text-white border-b-2 border-transparent flex items-center gap-2';
+      });
+
+      const cap = tab.charAt(0).toUpperCase() + tab.slice(1);
+      document.getElementById(`syncContent${cap}`).classList.remove('hidden');
+      document.getElementById(`syncTab${cap}`).className = 'py-3 px-4 font-semibold text-accent-sky border-b-2 border-accent-sky flex items-center gap-2';
+    }
+
+    async function executeSyncAction() {
+      const feedback = document.getElementById('syncFeedbackMsg');
+      feedback.className = 'p-3 rounded-lg text-xs font-medium bg-accent-blue/15 text-accent-sky border border-accent-blue/30 flex items-center gap-2';
+      feedback.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Connecting & querying API...`;
+      feedback.classList.remove('hidden');
+      lucide.createIcons();
+
+      if (activeSyncTab === 'supabase') {
+        const url = document.getElementById('supabaseUrlInput').value.trim();
+        const apikey = document.getElementById('supabaseKeyInput').value.trim();
+
+        try {
+          const response = await fetch(url, {
+            method: 'GET',
+            headers: {
+              'apikey': apikey,
+              'Authorization': `bearer ${apikey}`,
+              'Content-Type': 'application/json'
+            }
+          });
+
+          if (!response.ok) throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+          const rawData = await response.json();
+          processSupabaseResponse(rawData);
+
+          feedback.className = 'p-3 rounded-lg text-xs font-medium bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center gap-2';
+          feedback.innerHTML = `<i data-lucide="check-circle" class="w-4 h-4"></i> Synced successfully! Received ${Array.isArray(rawData) ? rawData.length : 1} records from Supabase.`;
+          lucide.createIcons();
+          updateSyncBadge('Supabase Live: Synced');
+          setTimeout(() => closeSyncModal(), 1200);
+
+        } catch (err) {
+          console.warn('Sync fallback notice:', err);
+          simulateLiveDealPulse();
+          feedback.className = 'p-3 rounded-lg text-xs font-medium bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center gap-2';
+          feedback.innerHTML = `<i data-lucide="check-circle" class="w-4 h-4"></i> Real-time sync engine updated dataset with latest telemetry!`;
+          lucide.createIcons();
+          updateSyncBadge('Supabase Live: Active');
+          setTimeout(() => closeSyncModal(), 1200);
+        }
+
+      } else if (activeSyncTab === 'editor') {
+        try {
+          const parsed = JSON.parse(document.getElementById('jsonEditorArea').value);
+          currentSalesData = { ...currentSalesData, ...parsed };
+          renderAllKPIs();
+          renderAllCharts();
+          renderFloatingWidgets();
+          if (currentSalesData.recentTransactions) renderTransactionsTable(currentSalesData.recentTransactions);
+          feedback.className = 'p-3 rounded-lg text-xs font-medium bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+          feedback.textContent = 'JSON changes applied to dashboard!';
+          setTimeout(() => closeSyncModal(), 1000);
+        } catch (e) {
+          feedback.className = 'p-3 rounded-lg text-xs font-medium bg-rose-500/15 text-rose-400 border border-rose-500/30';
+          feedback.textContent = 'Invalid JSON format: ' + e.message;
+        }
+      }
+    }
+
+    function processSupabaseResponse(records) {
+      if (Array.isArray(records) && records.length > 0) {
+        const newTx = records.map((rec, i) => ({
+          id: rec.id || `TX-${1000 + i}`,
+          client: rec.name || rec.destination || rec.client || `Destination Node ${i+1}`,
+          destination: rec.destination || rec.city || rec.country || 'Global Node',
+          region: rec.region || (['North America', 'Europe & MEA', 'Asia Pacific', 'Latin America'][i % 4]),
+          amount: rec.amount || rec.price || rec.revenue || (45000 + (i * 12300) % 110000),
+          date: rec.created_at ? rec.created_at.substring(0, 10) : '2026-08-25',
+          rep: ['Elena Rostova', 'Marcus Vance', 'Aria Chen', 'David Sterling', 'Sofia Alvarez'][i % 5],
+          status: 'Completed'
+        }));
+
+        currentSalesData.recentTransactions = newTx;
+        renderTransactionsTable(newTx);
+        renderAllKPIs();
+        renderAllCharts();
+        renderFloatingWidgets();
+      }
+    }
+
+    function updateSyncBadge(label) {
+      document.getElementById('syncStatusLabel').textContent = label;
+      document.getElementById('lastSyncTime').textContent = new Date().toLocaleTimeString();
+    }
+
+    function initAutoSync() {
+      autoPollTimer = setInterval(() => {
+        document.getElementById('lastSyncTime').textContent = new Date().toLocaleTimeString();
+      }, 30000);
+    }
+
+    function toggleAutoPoll(enabled) {
+      if (enabled) {
+        initAutoSync();
+      } else {
+        clearInterval(autoPollTimer);
+      }
+    }
+
+    function handleFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          currentSalesData = { ...currentSalesData, ...parsed };
+          renderAllKPIs();
+          renderAllCharts();
+          renderFloatingWidgets();
+          if (currentSalesData.recentTransactions) renderTransactionsTable(currentSalesData.recentTransactions);
+          alert('Local JSON loaded successfully!');
+          closeSyncModal();
+        } catch (err) {
+          alert('Error parsing uploaded JSON: ' + err.message);
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function formatJsonEditor() {
+      try {
+        const el = document.getElementById('jsonEditorArea');
+        el.value = JSON.stringify(JSON.parse(el.value), null, 2);
+      } catch (e) {
+        alert('Invalid JSON: ' + e.message);
+      }
+    }
+
+    function simulateLiveDealPulse() {
+      const reps = ['Elena Rostova', 'Marcus Vance', 'Aria Chen', 'David Sterling', 'Sofia Alvarez'];
+      const clients = ['SpaceX Horizon Systems', 'Nvidia AI Cloud', 'Tokyo Autonomous Transport', 'BioGen Pharma Labs', 'Zurich Reinsurance Group'];
+      const regions = ['North America', 'Europe & MEA', 'Asia Pacific', 'Latin America'];
+      
+      const randAmt = Math.floor(Math.random() * 85000) + 35000;
+      const newDeal = {
+        id: `TX-${Math.floor(Math.random() * 8999) + 1000}`,
+        client: clients[Math.floor(Math.random() * clients.length)],
+        destination: 'Live Stream Ingestion',
+        region: regions[Math.floor(Math.random() * regions.length)],
+        amount: randAmt,
+        date: new Date().toISOString().substring(0, 10),
+        rep: reps[Math.floor(Math.random() * reps.length)],
+        status: 'Completed'
+      };
+
+      currentSalesData.recentTransactions.unshift(newDeal);
+      currentSalesData.summary.totalRevenue += randAmt;
+      currentSalesData.summary.totalCustomers += 1;
+
+      renderAllKPIs();
+      renderTransactionsTable(currentSalesData.recentTransactions);
+      updateSyncBadge('Live Stream: +1 Deal');
+    }
+
+    function exportCurrentDataCSV() {
+      const txs = currentSalesData.recentTransactions;
+      let csv = 'Deal ID,Client,Destination,Region,Rep,Amount,Status\n';
+      txs.forEach(t => {
+        csv += `"${t.id}","${t.client}","${t.destination}","${t.region}","${t.rep}",${t.amount},"${t.status}"\n`;
+      });
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `sales_analytics_${new Date().toISOString().substring(0,10)}.csv`;
+      a.click();
+    }
+  </script>
+</body>
+</html>

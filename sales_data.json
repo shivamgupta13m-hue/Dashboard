@@ -1,0 +1,73 @@
+{
+  "lastSynced": "2026-08-25T20:04:00Z",
+  "source": "supabase_destinations_sales_feed",
+  "currency": "USD",
+  "supabaseConfig": {
+    "url": "https://veivxepcptiujrvmuazk.supabase.co/rest/v1/destinations",
+    "apikey": "sb_publishable__6-CqCoFarslRiwh7LhwXg_cxqg5k8O"
+  },
+  "summary": {
+    "totalRevenue": 4829350,
+    "revenueGrowthYoY": 24.8,
+    "targetAttainment": 108.4,
+    "mrr": 402445,
+    "mrrGrowth": 18.2,
+    "totalCustomers": 1284,
+    "customerGrowthYoY": 19.5,
+    "cac": 6420,
+    "cacChange": -8.4,
+    "ltv": 38400,
+    "ltvCacRatio": 5.98,
+    "netRetentionRate": 118.5,
+    "avgDealSize": 46800,
+    "winRate": 34.2
+  },
+  "monthlyTrends": [
+    { "month": "Jan 2025", "revenue": 310000, "target": 290000, "mrr": 260000, "newCustomers": 82, "cac": 6800, "churnRate": 1.4 },
+    { "month": "Feb 2025", "revenue": 345000, "target": 310000, "mrr": 285000, "newCustomers": 94, "cac": 6650, "churnRate": 1.2 },
+    { "month": "Mar 2025", "revenue": 390000, "target": 350000, "mrr": 310000, "newCustomers": 108, "cac": 6500, "churnRate": 1.1 },
+    { "month": "Apr 2025", "revenue": 375000, "target": 360000, "mrr": 325000, "newCustomers": 101, "cac": 6550, "churnRate": 1.3 },
+    { "month": "May 2025", "revenue": 420000, "target": 380000, "mrr": 348000, "newCustomers": 115, "cac": 6400, "churnRate": 0.9 },
+    { "month": "Jun 2025", "revenue": 460000, "target": 410000, "mrr": 372000, "newCustomers": 128, "cac": 6300, "churnRate": 0.8 },
+    { "month": "Jul 2025", "revenue": 440000, "target": 420000, "mrr": 385000, "newCustomers": 119, "cac": 6380, "churnRate": 1.0 },
+    { "month": "Aug 2025", "revenue": 490000, "target": 450000, "mrr": 405000, "newCustomers": 134, "cac": 6250, "churnRate": 0.7 },
+    { "month": "Sep 2025", "revenue": 515000, "target": 470000, "mrr": 425000, "newCustomers": 142, "cac": 6180, "churnRate": 0.8 },
+    { "month": "Oct 2025", "revenue": 540000, "target": 500000, "mrr": 448000, "newCustomers": 151, "cac": 6100, "churnRate": 0.6 },
+    { "month": "Nov 2025", "revenue": 585000, "target": 530000, "mrr": 475000, "newCustomers": 165, "cac": 6020, "churnRate": 0.7 },
+    { "month": "Dec 2025", "revenue": 650000, "target": 580000, "mrr": 510000, "newCustomers": 182, "cac": 5900, "churnRate": 0.5 }
+  ],
+  "regionalPerformance": [
+    { "id": "na", "name": "North America", "code": "NA", "revenue": 2185000, "deals": 462, "growth": 28.4, "marketShare": 45.2, "target": 2000000, "fulfillment": 109.2, "topDestination": "New York / Silicon Valley" },
+    { "id": "emea", "name": "Europe & MEA", "code": "EMEA", "revenue": 1412000, "deals": 328, "growth": 21.6, "marketShare": 29.2, "target": 1350000, "fulfillment": 104.6, "topDestination": "London / Frankfurt" },
+    { "id": "apac", "name": "Asia Pacific", "code": "APAC", "revenue": 948000, "deals": 245, "growth": 34.1, "marketShare": 19.6, "target": 850000, "fulfillment": 111.5, "topDestination": "Tokyo / Singapore" },
+    { "id": "latam", "name": "Latin America", "code": "LATAM", "revenue": 284350, "deals": 89, "growth": 14.8, "marketShare": 5.9, "target": 280000, "fulfillment": 101.5, "topDestination": "São Paulo / Mexico City" }
+  ],
+  "topUsers": [
+    { "id": "usr-101", "name": "Elena Rostova", "role": "Enterprise VP Sales", "avatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop&crop=faces", "revenue": 894000, "dealsClosed": 42, "quota": 750000, "attainment": 119.2, "winRate": 48.5, "region": "North America", "status": "active" },
+    { "id": "usr-102", "name": "Marcus Vance", "role": "Senior Key Account Exec", "avatar": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop&crop=faces", "revenue": 762500, "dealsClosed": 38, "quota": 680000, "attainment": 112.1, "winRate": 44.0, "region": "Europe & MEA", "status": "active" },
+    { "id": "usr-103", "name": "Aria Chen", "role": "Strategic Expansion Lead", "avatar": "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=100&h=100&fit=crop&crop=faces", "revenue": 685000, "dealsClosed": 35, "quota": 600000, "attainment": 114.2, "winRate": 41.8, "region": "Asia Pacific", "status": "active" },
+    { "id": "usr-104", "name": "David Sterling", "role": "Mid-Market Lead", "avatar": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop&crop=faces", "revenue": 542000, "dealsClosed": 56, "quota": 500000, "attainment": 108.4, "winRate": 38.2, "region": "North America", "status": "active" },
+    { "id": "usr-105", "name": "Sofia Alvarez", "role": "Regional Director", "avatar": "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=100&h=100&fit=crop&crop=faces", "revenue": 498000, "dealsClosed": 29, "quota": 480000, "attainment": 103.7, "winRate": 36.5, "region": "Latin America", "status": "active" }
+  ],
+  "acquisitionFunnel": [
+    { "stage": "Total Impressions & Leads", "count": 28450, "conversionRate": 100, "cost": 4.20 },
+    { "stage": "Marketing Qualified (MQL)", "count": 6820, "conversionRate": 24.0, "cost": 17.50 },
+    { "stage": "Sales Qualified (SQL)", "count": 2410, "conversionRate": 35.3, "cost": 49.50 },
+    { "stage": "Opportunity In Pipeline", "count": 1120, "conversionRate": 46.5, "cost": 106.60 },
+    { "stage": "Closed Won Deals", "count": 384, "conversionRate": 34.3, "cost": 310.80 }
+  ],
+  "productBreakdown": [
+    { "category": "Enterprise Cloud Platform", "revenue": 2180000, "share": 45.1, "growth": 31.4 },
+    { "category": "AI Analytics & Intelligence Suite", "revenue": 1450000, "share": 30.0, "growth": 48.2 },
+    { "category": "Data Integration & Sync APIs", "revenue": 720000, "share": 14.9, "growth": 19.8 },
+    { "category": "Dedicated Support & SLA", "revenue": 479350, "share": 9.9, "growth": 8.5 }
+  ],
+  "recentTransactions": [
+    { "id": "TX-9901", "client": "Apex Global Logistics", "destination": "Frankfurt Central", "region": "Europe & MEA", "amount": 84500, "date": "2026-08-25", "rep": "Marcus Vance", "status": "Completed" },
+    { "id": "TX-9902", "client": "Zenith AI Systems", "destination": "Silicon Valley Hub", "region": "North America", "amount": 128000, "date": "2026-08-24", "rep": "Elena Rostova", "status": "Completed" },
+    { "id": "TX-9903", "client": "Nippon Rail Tech", "destination": "Tokyo East", "region": "Asia Pacific", "amount": 92000, "date": "2026-08-24", "rep": "Aria Chen", "status": "Completed" },
+    { "id": "TX-9904", "client": "Rio Renewable Power", "destination": "São Paulo South", "region": "Latin America", "amount": 46500, "date": "2026-08-23", "rep": "Sofia Alvarez", "status": "Completed" },
+    { "id": "TX-9905", "client": "Nordic FinTech Solutions", "destination": "Stockholm Port", "region": "Europe & MEA", "amount": 67000, "date": "2026-08-22", "rep": "Marcus Vance", "status": "Completed" },
+    { "id": "TX-9906", "client": "Quantum Health Analytics", "destination": "Boston Health Hub", "region": "North America", "amount": 154000, "date": "2026-08-21", "rep": "David Sterling", "status": "Completed" }
+  ]
+}
